@@ -1,0 +1,2 @@
+import type { Config } from "tailwindcss";
+export default { content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"], theme: { extend: { fontFamily: { sans: ["var(--font-cairo)", "sans-serif"] }, colors: { ink: "#14231f", mint: "#b8f28b", paper: "#f6f7f3" }, boxShadow: { soft: "0 20px 60px rgba(20,35,31,.08)" } } }, plugins: [] } satisfies Config;
