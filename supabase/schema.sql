@@ -44,7 +44,7 @@ returns trigger language plpgsql set search_path = '' as $$
 declare product_limit integer; current_count integer;
 begin
   if tg_op = 'UPDATE' and old.store_id = new.store_id then return new; end if;
-  select s.max_products into product_limit from public.stores s where s.id = new.store_id for update;
+  select case when s.is_paid then s.max_products else 50 end into product_limit from public.stores s where s.id = new.store_id for update;
   if product_limit is null then raise exception 'المتجر غير موجود'; end if;
   select count(*) into current_count from public.products p where p.store_id = new.store_id;
   if current_count >= product_limit then raise exception 'وصلت إلى الحد الأقصى لمنتجات باقتك (%).', product_limit; end if;
