@@ -4,7 +4,7 @@
 :root{color-scheme:light}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:#f5f3ee;color:#252821;font-family:Inter,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;letter-spacing:-.012em}
+body{margin:0;background:#f5f3ee;color:#252821;font-family:var(--font-arabic),"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;letter-spacing:-.018em}
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 ::selection{background:#d8ded0;color:#252821}
@@ -20,3 +20,8 @@ button{cursor:pointer}
 
 /* Consistent modern outline icon system */
 svg.lucide{stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* Refined Arabic typography: clean, warm and editorial */
+body{font-optical-sizing:auto;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,h4{letter-spacing:-.035em;font-weight:700}
+button,input,textarea,select{font-family:var(--font-arabic),"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif}
