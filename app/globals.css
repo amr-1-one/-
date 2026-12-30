@@ -4,7 +4,7 @@
 :root{color-scheme:light}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:#f5f3ee;color:#252821;font-family:var(--font-arabic),"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;letter-spacing:-.018em;font-style:italic}
+body{margin:0;background:#f5f3ee;color:#252821;font-family:var(--font-arabic),"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif;letter-spacing:-.018em}
 button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 ::selection{background:#d8ded0;color:#252821}
