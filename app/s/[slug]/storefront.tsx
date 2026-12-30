@@ -12,7 +12,7 @@ export default function Storefront({store,products}:{store:Store;products:Produc
   const count=Object.values(cart).reduce((a,b)=>a+b,0);
   function change(id:string,delta:number){setCart(prev=>{const next={...prev,[id]:Math.max(0,(prev[id]||0)+delta)};if(!next[id])delete next[id];return next;});}
   function buildWhatsAppMessage(){
-    const lines=products.filter(p=>(cart[p.id]||0)>0).map(p=>`• ${p.name} × ${cart[p.id]} = `${(Number(p.price)*cart[p.id]).toFixed(2)} ج.م`);
+    const lines=products.filter(p=>(cart[p.id]||0)>0).map(p=>`• ${p.name} × ${cart[p.id]} = ${(Number(p.price)*cart[p.id]).toFixed(2)} ج.م`);
     if(!lines.length)return "";
     return [`مرحباً، أريد طلبًا من ${store.name}:`,"",...lines,"",`الإجمالي: ${total.toFixed(2)} ج.م`,"","الاسم:","العنوان / منطقة التوصيل:","ملاحظات:"].join("\n");
   }
