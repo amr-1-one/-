@@ -22,7 +22,6 @@ create table if not exists public.stores (
   updated_at timestamptz not null default now(),
   constraint slug_format check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
 );
-
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   store_id uuid not null references public.stores(id) on delete cascade,
@@ -36,17 +35,17 @@ create table if not exists public.products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create index if not exists products_store_sort_idx on public.products(store_id, sort_order, created_at);
+create index if not exists products_store_sort_idx on public.products(store_id,sort_order,created_at);
 create index if not exists stores_slug_published_idx on public.stores(slug) where is_paid and is_published;
 
--- Enforce product limits in the database, not just in the UI.
+-- Serialize inserts per store to prevent simultaneous requests exceeding the quota.
 create or replace function public.enforce_store_product_limit()
 returns trigger language plpgsql set search_path = '' as $$
 declare product_limit integer; current_count integer;
 begin
-  select s.max_products into product_limit from public.stores s where s.id = new.store_id;
-  if product_limit is null then raise exception 'المتجر غير موجود'; end if;
   if tg_op = 'UPDATE' and old.store_id = new.store_id then return new; end if;
+  select s.max_products into product_limit from public.stores s where s.id = new.store_id for update;
+  if product_limit is null then raise exception 'المتجر غير موجود'; end if;
   select count(*) into current_count from public.products p where p.store_id = new.store_id;
   if current_count >= product_limit then raise exception 'وصلت إلى الحد الأقصى لمنتجات باقتك (%).', product_limit; end if;
   return new;
@@ -65,42 +64,37 @@ create trigger products_touch_updated_at before update on public.products for ea
 
 alter table public.stores enable row level security;
 alter table public.products enable row level security;
-
--- Stores: owners can see unpublished previews; visitors only see paid + published stores.
-create policy "owners read own store" on public.stores for select to authenticated
-using ((select auth.uid()) = owner_id);
-create policy "public read published paid stores" on public.stores for select to anon, authenticated
-using (is_paid = true and is_published = true);
+create policy "owners read own store" on public.stores for select to authenticated using ((select auth.uid()) = owner_id);
+create policy "public read published paid stores" on public.stores for select to anon,authenticated using (is_paid = true and is_published = true);
 create policy "owners create own unpaid store" on public.stores for insert to authenticated
 with check ((select auth.uid()) = owner_id and is_paid = false and paid_at is null and payment_ref is null and is_published = false and max_products = 50 and plan = 'basic');
 create policy "owners update own store settings" on public.stores for update to authenticated
 using ((select auth.uid()) = owner_id)
-with check ((select auth.uid()) = owner_id and is_paid = (select s.is_paid from public.stores s where s.id = id));
+with check ((select auth.uid()) = owner_id);
 
--- Restrict mutable columns so browser clients can never mark a store as paid or change its product quota.
-revoke all on public.stores from anon, authenticated;
-grant select on public.stores to anon, authenticated;
+-- Critical: client roles cannot change is_paid, paid_at, payment_ref, max_products, or plan.
+revoke all on public.stores from anon,authenticated;
+grant select on public.stores to anon,authenticated;
 grant insert (owner_id,name,slug,description,logo_url,primary_color,whatsapp,opening_hours,delivery_areas) on public.stores to authenticated;
 grant update (name,slug,description,logo_url,primary_color,whatsapp,opening_hours,delivery_areas,is_published) on public.stores to authenticated;
 
 create policy "owners manage their products" on public.products for all to authenticated
-using (exists (select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid())))
-with check (exists (select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid())));
-create policy "public read products of published paid stores" on public.products for select to anon, authenticated
-using (is_available = true and exists (select 1 from public.stores s where s.id = store_id and s.is_paid = true and s.is_published = true));
+using (exists(select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid())))
+with check (exists(select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid())));
+create policy "public read products of published paid stores" on public.products for select to anon,authenticated
+using (is_available = true and exists(select 1 from public.stores s where s.id = store_id and s.is_paid = true and s.is_published = true));
 
--- Storage bucket: public URLs are safe because store logo/product rows are public only after publish.
-insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
-values ('store-assets','store-assets',true,5242880,array['image/jpeg','image/png','image/webp'])
-on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg','image/png','image/webp'];
-
+-- Assets are public URLs; object names use UUIDs. Product/store rows remain protected by RLS.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('store-assets','store-assets',true,5242880,array['image/jpeg','image/png','image/webp'])
+on conflict(id) do update set public=true,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/webp'];
 create policy "store owners upload assets" on storage.objects for insert to authenticated
-with check (bucket_id = 'store-assets' and (storage.foldername(name))[1] = (select auth.uid())::text);
+with check(bucket_id='store-assets' and (storage.foldername(name))[1]=(select auth.uid())::text);
 create policy "store owners update assets" on storage.objects for update to authenticated
-using (bucket_id = 'store-assets' and (storage.foldername(name))[1] = (select auth.uid())::text)
-with check (bucket_id = 'store-assets' and (storage.foldername(name))[1] = (select auth.uid())::text);
+using(bucket_id='store-assets' and (storage.foldername(name))[1]=(select auth.uid())::text)
+with check(bucket_id='store-assets' and (storage.foldername(name))[1]=(select auth.uid())::text);
 create policy "store owners delete assets" on storage.objects for delete to authenticated
-using (bucket_id = 'store-assets' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "public read store assets" on storage.objects for select to anon, authenticated using (bucket_id = 'store-assets');
+using(bucket_id='store-assets' and (storage.foldername(name))[1]=(select auth.uid())::text);
+create policy "read store assets" on storage.objects for select to anon,authenticated using(bucket_id='store-assets');
 
--- Payment webhook uses service_role only; never grant client writes to payment fields.
+-- Payment status and plan fields are written only by the verified server-side payment webhook.
