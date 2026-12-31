@@ -11,7 +11,7 @@ create or replace function public.create_store_preview(p_store_id uuid)
 returns table(preview_token uuid, preview_expires_at timestamptz)
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog, public, auth
 as $$
 begin
   if auth.uid() is null then
