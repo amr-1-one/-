@@ -9,7 +9,7 @@ export default async function PublicStore({ params }: { params: Promise<{slug:st
   const supabase = await createClient();
 
   // Any published store is public, including free stores.
-  const { data: publicStore } = await supabase.from("stores").select(fields).eq("slug",slug).eq("is_published",true).maybeSingle();
+  const { data: publicStore } = await supabase.from("public_stores").select(fields).eq("slug",slug).maybeSingle();
   if (publicStore) {
     const { data: products } = await supabase.from("products").select("id,name,description,price,image_url,category,is_available").eq("store_id",publicStore.id).eq("is_available",true).order("sort_order");
     return <Storefront store={publicStore} products={products ?? []}/>;
