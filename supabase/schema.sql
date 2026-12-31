@@ -15,8 +15,8 @@ create table if not exists public.stores (
   is_paid boolean not null default false,
   paid_at timestamptz,
   payment_ref text unique,
-  max_products integer not null default 50 check (max_products in (50,200)),
-  plan text not null default 'basic' check (plan in ('basic','plus')),
+  max_products integer not null default 7 check (max_products in (7,50,200)),
+  plan text not null default 'free' check (plan in ('free','pro','premium')),
   is_published boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -44,7 +44,7 @@ returns trigger language plpgsql set search_path = '' as $$
 declare product_limit integer; current_count integer;
 begin
   if tg_op = 'UPDATE' and old.store_id = new.store_id then return new; end if;
-  select case when s.is_paid then s.max_products else 50 end into product_limit from public.stores s where s.id = new.store_id for update;
+  select case when s.is_paid then s.max_products else 7 end into product_limit from public.stores s where s.id = new.store_id for update;
   if product_limit is null then raise exception 'المتجر غير موجود'; end if;
   select count(*) into current_count from public.products p where p.store_id = new.store_id;
   if current_count >= product_limit then raise exception 'وصلت إلى الحد الأقصى لمنتجات باقتك (%).', product_limit; end if;
@@ -65,9 +65,9 @@ create trigger products_touch_updated_at before update on public.products for ea
 alter table public.stores enable row level security;
 alter table public.products enable row level security;
 create policy "owners read own store" on public.stores for select to authenticated using ((select auth.uid()) = owner_id);
-create policy "public read published paid stores" on public.stores for select to anon,authenticated using (is_paid = true and is_published = true);
+create policy "public read published stores" on public.stores for select to anon,authenticated using (is_published = true);
 create policy "owners create own unpaid store" on public.stores for insert to authenticated
-with check ((select auth.uid()) = owner_id and is_paid = false and paid_at is null and payment_ref is null and is_published = false and max_products = 50 and plan = 'basic');
+with check ((select auth.uid()) = owner_id and is_paid = false and paid_at is null and payment_ref is null and is_published = false and max_products = 7 and plan = 'free');
 create policy "owners update own store settings" on public.stores for update to authenticated
 using ((select auth.uid()) = owner_id)
 with check ((select auth.uid()) = owner_id);
@@ -81,8 +81,8 @@ grant update (name,slug,description,logo_url,primary_color,whatsapp,opening_hour
 create policy "owners manage their products" on public.products for all to authenticated
 using (exists(select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid())))
 with check (exists(select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid())));
-create policy "public read products of published paid stores" on public.products for select to anon,authenticated
-using (is_available = true and exists(select 1 from public.stores s where s.id = store_id and s.is_paid = true and s.is_published = true));
+create policy "public read products of published stores" on public.products for select to anon,authenticated
+using (is_available = true and exists(select 1 from public.stores s where s.id = store_id and s.is_published = true));
 
 -- Assets are public URLs; object names use UUIDs. Product/store rows remain protected by RLS.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
