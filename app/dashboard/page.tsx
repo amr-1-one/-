@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ImagePlus, LogOut, MessageCircle, PackagePlus, Save, Store, Trash2, Upload, ExternalLink, LockKeyhole, Eye, Share2, ClipboardList } from "lucide-react";
 type Shop={id:string;owner_id:string;name:string;slug:string;description:string;logo_url:string|null;primary_color:string;whatsapp:string;opening_hours:string;delivery_areas:string[];is_paid:boolean;max_products:number;is_published:boolean;plan:string};
-type Product={id:string;name:string;description:string;price:number;category:string;image_url:string|null;is_available:boolean};\ntype StoreOrder={id:string;items:any[];total:number;status:"new"|"confirmed"|"completed"|"cancelled";created_at:string};\ntype StoreEvent={id:string;event_type:string;source:string;created_at:string};
+type Product={id:string;name:string;description:string;price:number;category:string;image_url:string|null;is_available:boolean};
+type StoreOrder={id:string;items:any[];total:number;status:"new"|"confirmed"|"completed"|"cancelled";created_at:string};
+type StoreEvent={id:string;event_type:string;source:string;created_at:string};
 const emptyProduct={name:"",description:"",price:"",category:"عام",image_url:"",is_available:true};
 export default function Dashboard(){
  const router=useRouter();const supabase=useMemo(()=>createClient(),[]);
