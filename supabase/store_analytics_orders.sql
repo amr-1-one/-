@@ -55,7 +55,7 @@ set search_path = public, pg_temp
 as $$
 declare v_store_id uuid;
 begin
-  if p_event_type not in ('visit','share') then
+  if p_event_type is null or p_event_type not in ('visit','share') then
     raise exception 'Invalid event type';
   end if;
   select id into v_store_id from public.stores
@@ -93,7 +93,8 @@ begin
   select count(*) into v_input_count from jsonb_to_recordset(p_items) as x(id uuid, quantity integer);
   if v_input_count=0 then raise exception 'Empty order'; end if;
   if exists(select 1 from jsonb_to_recordset(p_items) as x(id uuid, quantity integer)
-            where x.quantity is null or x.quantity<1 or x.quantity>20 or x.id is null) then
+            where x.quantity is null or x.quantity<1 or x.quantity>20 or x.id is null)
+     or exists(select 1 from jsonb_to_recordset(p_items) as x(id uuid, quantity integer) group by x.id having sum(x.quantity)>20) then
     raise exception 'Invalid item quantity';
   end if;
 
