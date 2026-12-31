@@ -10,15 +10,15 @@ export default async function PublicStore({ params, searchParams }: { params: Pr
   const fields = "id,name,slug,description,logo_url,primary_color,whatsapp,opening_hours,delivery_areas";
   const supabase = await createClient();
 
-  // Paid and published stores remain publicly available without a preview token.
-  const { data: publicStore } = await supabase.from("stores").select(fields).eq("slug",slug).eq("is_paid",true).eq("is_published",true).maybeSingle();
+  // Any published store is public, including free stores.
+  const { data: publicStore } = await supabase.from("stores").select(fields).eq("slug",slug).eq("is_published",true).maybeSingle();
   if (publicStore) {
     const { data: products } = await supabase.from("products").select("id,name,description,price,image_url,category,is_available").eq("store_id",publicStore.id).eq("is_available",true).order("sort_order");
     return <Storefront store={publicStore} products={products ?? []}/>;
   }
 
-  // A shared unpaid-store preview is valid for one hour from link creation.
-  if (preview && /^[0-9a-f-]{36}$/i.test(preview)) {
+  // Legacy preview links are no longer needed; published stores use their public URL.
+  if (false && preview && /^[0-9a-f-]{36}$/i.test(preview)) {
     try {
       const admin = createAdminClient();
       const { data: previewData } = await admin.from("stores").select(fields + ",preview_token,preview_expires_at").eq("slug",slug).eq("preview_token",preview).eq("is_paid",false).gt("preview_expires_at",new Date().toISOString()).maybeSingle();
