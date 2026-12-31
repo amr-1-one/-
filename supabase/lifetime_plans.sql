@@ -5,9 +5,9 @@ alter table public.stores drop constraint if exists stores_plan_check;
 
 update public.stores
 set plan = case
+  when not is_paid then 'free'
   when plan = 'plus' then 'premium'
-  when plan = 'basic' then case when is_paid then 'pro' else 'free' end
-  else plan
+  else 'pro'
 end,
 max_products = case
   when is_paid and (plan = 'plus' or plan = 'premium') then 200
