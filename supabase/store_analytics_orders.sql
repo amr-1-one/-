@@ -31,7 +31,8 @@ create index if not exists store_orders_store_created_idx
   on public.store_orders(store_id, created_at desc);
 alter table public.store_orders enable row level security;
 revoke all on public.store_orders from anon, authenticated;
-grant select, update on public.store_orders to authenticated;
+grant select on public.store_orders to authenticated;
+grant update (status) on public.store_orders to authenticated;
 drop policy if exists "owners read their store orders" on public.store_orders;
 create policy "owners read their store orders"
 on public.store_orders for select to authenticated
@@ -82,7 +83,7 @@ declare
   v_input_count integer;
   v_matched_count integer;
 begin
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>30 then
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>30 then
     raise exception 'Invalid order items';
   end if;
   select id into v_store_id from public.stores
