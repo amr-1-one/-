@@ -68,7 +68,7 @@ export default function FeedbackPage() {
       ? await supabase.from("platform_feedback").update({ display_name: payload.display_name, rating, message: payload.message, status: "pending" }).eq("user_id", user.id)
       : await supabase.from("platform_feedback").insert(payload);
     if (result.error) {
-      setNotice("تعذر إرسال رأيك. تأكد أنك سجلت الدخول وأنك نفذت ملف إعدادات الآراء في Supabase.");
+      setNotice(`تعذر إرسال رأيك: ${result.error.message}`);
     } else {
       setExisting(true);
       setNotice("وصلنا رأيك! هيظهر بعد مراجعته من الإدارة.");
