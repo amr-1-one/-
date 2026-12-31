@@ -18,9 +18,9 @@ export async function POST(request: Request) {
   try { event = JSON.parse(raw); } catch { return NextResponse.json({error:"Invalid JSON"},{status:400}); }
   if (event.status !== "paid") return NextResponse.json({received:true,ignored:true});
   const {store_id,payment_ref,amount,plan} = event;
-  const expectedAmount = Number(plan === "plus" ? process.env.PAYMENT_PLUS_AMOUNT : process.env.PAYMENT_BASIC_AMOUNT);
-  const maxProducts = plan === "plus" ? 200 : 50;
-  if (!store_id || !payment_ref || event.currency !== "EGP" || !["basic","plus"].includes(plan) || !Number.isFinite(expectedAmount) || Number(amount) !== expectedAmount) return NextResponse.json({error:"Payment details mismatch"},{status:400});
+  const expectedAmount = Number(plan === "premium" ? (process.env.PAYMENT_PREMIUM_AMOUNT || process.env.PAYMENT_PLUS_AMOUNT || 300) : (process.env.PAYMENT_PRO_AMOUNT || process.env.PAYMENT_BASIC_AMOUNT || 100));
+  const maxProducts = plan === "premium" ? 200 : 50;
+  if (!store_id || !payment_ref || event.currency !== "EGP" || !["pro","premium"].includes(plan) || !Number.isFinite(expectedAmount) || Number(amount) !== expectedAmount) return NextResponse.json({error:"Payment details mismatch"},{status:400});
   const admin = createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data,error} = await admin.from("stores").update({is_paid:true,paid_at:new Date().toISOString(),max_products:maxProducts,plan,is_published:true}).eq("id",store_id).eq("payment_ref",payment_ref).eq("plan",plan).eq("is_paid",false).select("id").maybeSingle();
   if(error) return NextResponse.json({error:"Could not activate store"},{status:500});
