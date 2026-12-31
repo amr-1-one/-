@@ -1,16 +1,18 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { MessageCircle, Plus, Minus, ShoppingBag, Package } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 type Store = {id:string;name:string;slug:string;description:string;logo_url:string|null;primary_color:string;whatsapp:string;opening_hours:string;delivery_areas:string[]};
 type Product = {id:string;name:string;description:string;price:number;image_url:string|null;category:string;is_available:boolean};
 export default function Storefront({store,products,isPreview=false,previewVisitsLeft}:{store:Store;products:Product[];isPreview?:boolean;previewVisitsLeft?:number}) {
+  const supabase=useMemo(()=>createClient(),[]);
   const [category,setCategory]=useState("الكل");
   const [cart,setCart]=useState<Record<string,number>>({});
   const categories=useMemo(()=>["الكل",...Array.from(new Set(products.map(p=>p.category)))],[products]);
   const shown=category==="الكل"?products:products.filter(p=>p.category===category);
   const total=products.reduce((sum,p)=>sum+(cart[p.id]||0)*Number(p.price),0);
   const count=Object.values(cart).reduce((a,b)=>a+b,0);
-  useEffect(()=>{if(isPreview)return;const params=new URLSearchParams(window.location.search);const source=(params.get("ref")||params.get("utm_source")||"direct").slice(0,80);void (async()=>{await fetch("/api/track",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({slug:store.slug,event:"visit",source})}).catch(()=>{});})();},[isPreview,store.slug]);
+  useEffect(()=>{if(isPreview)return;const params=new URLSearchParams(window.location.search);const source=(params.get("ref")||params.get("utm_source")||"direct").slice(0,80);void supabase.rpc("track_store_event",{p_slug:store.slug,p_event_type:"visit",p_source:source});},[isPreview,store.slug,supabase]);
   function change(id:string,delta:number){setCart(prev=>{const next={...prev,[id]:Math.max(0,(prev[id]||0)+delta)};if(!next[id])delete next[id];return next;});}
   function buildWhatsAppMessage(){
     const lines=products.filter(p=>(cart[p.id]||0)>0).map(p=>`• ${p.name} × ${cart[p.id]} = ${(Number(p.price)*cart[p.id]).toFixed(2)} ج.م`);
