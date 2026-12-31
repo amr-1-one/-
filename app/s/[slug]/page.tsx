@@ -21,7 +21,8 @@ export default async function PublicStore({ params, searchParams }: { params: Pr
   if (preview && /^[0-9a-f-]{36}$/i.test(preview)) {
     try {
       const admin = createAdminClient();
-      const { data: previewStore } = await admin.from("stores").select(fields + ",preview_token,preview_expires_at").eq("slug",slug).eq("preview_token",preview).eq("is_paid",false).gt("preview_expires_at",new Date().toISOString()).maybeSingle();
+      const { data: previewData } = await admin.from("stores").select(fields + ",preview_token,preview_expires_at").eq("slug",slug).eq("preview_token",preview).eq("is_paid",false).gt("preview_expires_at",new Date().toISOString()).maybeSingle();
+      const previewStore = previewData as any;
       if (previewStore) {
         const { data: products } = await admin.from("products").select("id,name,description,price,image_url,category,is_available").eq("store_id",previewStore.id).eq("is_available",true).order("sort_order");
         return <Storefront store={previewStore} products={products ?? []} isPreview/>;
