@@ -16,10 +16,6 @@ create index if not exists platform_feedback_public_idx
 alter table public.platform_feedback enable row level security;
 
 drop policy if exists "Anyone can read approved platform feedback" on public.platform_feedback;
-create policy "Anyone can read approved platform feedback"
-  on public.platform_feedback for select to anon, authenticated
-  using (status = 'approved');
-
 drop policy if exists "Users can read their own platform feedback" on public.platform_feedback;
 create policy "Users can read their own platform feedback"
   on public.platform_feedback for select to authenticated
@@ -47,9 +43,20 @@ create policy "Users can edit their own pending feedback"
   );
 
 revoke all on public.platform_feedback from anon, authenticated;
-grant select on public.platform_feedback to anon, authenticated;
+grant select on public.platform_feedback to authenticated;
 grant insert (user_id, display_name, rating, message, status) on public.platform_feedback to authenticated;
 grant update (display_name, rating, message, status) on public.platform_feedback to authenticated;
 
 -- Admin moderation is performed from the trusted Supabase dashboard/service role.
 -- Never grant anonymous users permission to approve, reject, or delete feedback.
+
+-- Public-safe projection: never expose account UUIDs or moderation status.
+create or replace view public.public_platform_feedback
+with (security_invoker = false, security_barrier = true)
+as
+select id, display_name, rating, message, created_at
+from public.platform_feedback
+where status = 'approved';
+
+revoke all on table public.public_platform_feedback from public;
+grant select on table public.public_platform_feedback to anon, authenticated;
