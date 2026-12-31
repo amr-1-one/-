@@ -40,7 +40,10 @@ export async function GET() {
     .order("created_at", { ascending: false })
     .limit(200);
 
-  if (error) return jsonError("تعذر تحميل الآراء.", 500);
+  if (error) {
+    console.error("[admin/feedback] GET query failed", { code: error.code, message: error.message, details: error.details, hint: error.hint });
+    return jsonError("تعذر تحميل الآراء.", 500);
+  }
   return NextResponse.json({ feedback: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -67,7 +70,10 @@ export async function PATCH(request: Request) {
     .select("id,status")
     .maybeSingle();
 
-  if (error) return jsonError("تعذر تحديث حالة الرأي.", 500);
+  if (error) {
+    console.error("[admin/feedback] PATCH update failed", { code: error.code, message: error.message, details: error.details, hint: error.hint });
+    return jsonError("تعذر تحديث حالة الرأي.", 500);
+  }
   if (!data) return jsonError("الرأي غير موجود.", 404);
   return NextResponse.json({ success: true, feedback: data }, { headers: { "Cache-Control": "no-store" } });
 }
