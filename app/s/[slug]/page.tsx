@@ -3,10 +3,20 @@ import { createClient } from "@/lib/supabase/server";
 import Storefront from "./storefront";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-export default async function PublicStore({ params }: { params: Promise<{slug:string}> }) {
+export default async function PublicStore({ params, searchParams }: { params: Promise<{slug:string}>; searchParams: Promise<{preview?:string}> }) {
   const { slug } = await params;
+  const { preview } = await searchParams;
   const fields = "id,name,slug,description,logo_url,primary_color,whatsapp,opening_hours,delivery_areas";
   const supabase = await createClient();
+
+  // A shareable preview token grants temporary, read-only access without publishing the store.
+  if (preview) {
+    const { data: previewData, error } = await supabase.rpc("get_store_preview", { p_slug: slug, p_token: preview });
+    if (!error && previewData?.store) {
+      return <Storefront store={previewData.store} products={previewData.products ?? []} isPreview/>;
+    }
+    notFound();
+  }
 
   // Any published store is public, including free stores.
   const { data: publicStore } = await supabase.from("public_stores").select(fields).eq("slug",slug).maybeSingle();
