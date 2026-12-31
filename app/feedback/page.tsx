@@ -30,7 +30,7 @@ export default function FeedbackPage() {
   async function load() {
     const [{ data: auth }, { data, error }] = await Promise.all([
       supabase.auth.getUser(),
-      supabase.from("platform_feedback").select("id,display_name,rating,message,created_at").order("created_at", { ascending: false }).limit(50)
+      supabase.from("platform_feedback").select("id,user_id,status,display_name,rating,message,created_at").order("created_at", { ascending: false }).limit(50)
     ]);
     setUser(auth.user);
     if (!error) {
