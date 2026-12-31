@@ -1,27 +1,33 @@
--- Run this once in the Matgari Supabase project's SQL Editor.
--- Ten total successful opens of a shareable unpaid-store preview link.
+-- One-hour shareable preview links for unpaid Matgari stores.
 alter table public.stores
   add column if not exists preview_token uuid not null default gen_random_uuid(),
-  add column if not exists preview_visits integer not null default 0
-    check (preview_visits between 0 and 10);
+  add column if not exists preview_expires_at timestamptz;
 
 create unique index if not exists stores_preview_token_uidx
   on public.stores(preview_token);
 
-create or replace function public.consume_store_preview(p_slug text, p_token uuid)
-returns table(store_id uuid, visit_count integer)
-language sql
+-- The store owner can create or renew a link. Each call invalidates the previous link.
+create or replace function public.create_store_preview(p_store_id uuid)
+returns table(preview_token uuid, preview_expires_at timestamptz)
+language plpgsql
 security definer
-set search_path = public
+set search_path = public, auth
 as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  return query
   update public.stores s
-     set preview_visits = s.preview_visits + 1
-   where s.slug = p_slug
-     and s.preview_token = p_token
+     set preview_token = gen_random_uuid(),
+         preview_expires_at = now() + interval '1 hour'
+   where s.id = p_store_id
+     and s.owner_id = auth.uid()
      and s.is_paid = false
-     and s.preview_visits < 10
-  returning s.id, s.preview_visits;
+  returning s.preview_token, s.preview_expires_at;
+end;
 $$;
 
-revoke all on function public.consume_store_preview(text, uuid) from public, anon, authenticated;
-grant execute on function public.consume_store_preview(text, uuid) to service_role;
+revoke all on function public.create_store_preview(uuid) from public, anon;
+grant execute on function public.create_store_preview(uuid) to authenticated;
