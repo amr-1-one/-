@@ -28,20 +28,20 @@ export default function FeedbackPage() {
   const [existing, setExisting] = useState(false);
 
   async function load() {
-    const [{ data: auth }, { data, error }] = await Promise.all([
-      supabase.auth.getUser(),
-      supabase.from("platform_feedback").select("id,user_id,status,display_name,rating,message,created_at").order("created_at", { ascending: false }).limit(50)
-    ]);
+    const { data: auth } = await supabase.auth.getUser();
     setUser(auth.user);
-    if (!error) {
-      const own = (data || []).find((item: any) => item.user_id === auth.user?.id);
-      setRows((data || []).filter((item: any) => !item.user_id || item.status === "approved"));
-      if (own) {
-        setExisting(true);
-        setRating(own.rating);
-        setDisplayName(own.display_name);
-        setMessage(own.message);
-      }
+    const [{ data: publicRows, error: publicError }, { data: own }] = await Promise.all([
+      supabase.from("public_platform_feedback").select("id,display_name,rating,message,created_at").order("created_at", { ascending: false }).limit(50),
+      auth.user
+        ? supabase.from("platform_feedback").select("id,display_name,rating,message").eq("user_id", auth.user.id).maybeSingle()
+        : Promise.resolve({ data: null })
+    ]);
+    if (!publicError) setRows(publicRows || []);
+    if (own) {
+      setExisting(true);
+      setRating(own.rating);
+      setDisplayName(own.display_name);
+      setMessage(own.message);
     }
     setLoading(false);
   }
