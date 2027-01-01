@@ -38,24 +38,29 @@ export default function StoreAssistant({ store, products, onApplied }: { store: 
         if(change.type==="store_update") {
           const values = change.values;
           if (!values) throw new Error("بيانات تعديل المتجر غير مكتملة.");
-          const {error}=await supabase.from("stores").update(values).eq("id",store.id);
+          const {data,error}=await supabase.from("stores").update(values).eq("id",store.id).select("id").maybeSingle();
           if(error) throw error;
+          if(!data) throw new Error("لم يتم تعديل المتجر. قد تمنع صلاحيات Supabase التعديل أو أن المتجر غير متاح لحسابك.");
         } else if(change.type==="product_update" && change.id) {
           const values = change.values;
           if (!values) throw new Error("بيانات تعديل المنتج غير مكتملة.");
-          const {error}=await supabase.from("products").update(values).eq("id",change.id).eq("store_id",store.id);
+          const {data,error}=await supabase.from("products").update(values).eq("id",change.id).eq("store_id",store.id).select("id").maybeSingle();
           if(error) throw error;
+          if(!data) throw new Error("لم يتم تعديل المنتج. تحقق من ملكية المتجر وصلاحيات Supabase.");
         } else if(change.type==="product_create") {
           const values=change.values||{};
-          const {error}=await supabase.from("products").insert({store_id:store.id,name:values.name,description:values.description,price:values.price,category:values.category,is_available:values.is_available});
+          const {data,error}=await supabase.from("products").insert({store_id:store.id,name:values.name,description:values.description,price:values.price,category:values.category,is_available:values.is_available}).select("id").single();
           if(error) throw error;
+          if(!data) throw new Error("لم يتم إنشاء المنتج.");
         } else if(change.type==="product_delete" && change.id) {
-          const {error}=await supabase.from("products").delete().eq("id",change.id).eq("store_id",store.id);
+          const {data,error}=await supabase.from("products").delete().eq("id",change.id).eq("store_id",store.id).select("id").maybeSingle();
           if(error) throw error;
+          if(!data) throw new Error("لم يتم حذف المنتج؛ لم يتم العثور عليه أو لا توجد صلاحية.");
         } else if(change.type==="product_reorder" && change.ids) {
           for(let index=0;index<change.ids.length;index++) {
-            const {error}=await supabase.from("products").update({sort_order:index}).eq("id",change.ids[index]).eq("store_id",store.id);
+            const {data,error}=await supabase.from("products").update({sort_order:index}).eq("id",change.ids[index]).eq("store_id",store.id).select("id").maybeSingle();
             if(error) throw error;
+            if(!data) throw new Error("تعذر حفظ ترتيب أحد المنتجات؛ تحقق من صلاحيات Supabase.");
           }
         }
       }
