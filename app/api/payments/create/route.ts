@@ -59,8 +59,8 @@ export async function POST(request: Request) {
   const plan = input.plan;
   const amount = Number(
     plan === "premium"
-      ? (process.env.PAYMENT_PREMIUM_AMOUNT || process.env.PAYMENT_PLUS_AMOUNT || 300)
-      : (process.env.PAYMENT_PRO_AMOUNT || process.env.PAYMENT_BASIC_AMOUNT || 100)
+      ? (process.env.PAYMENT_PREMIUM_AMOUNT || process.env.PAYMENT_PLUS_AMOUNT || 800)
+      : (process.env.PAYMENT_PRO_AMOUNT || process.env.PAYMENT_BASIC_AMOUNT || 500)
   );
   if (!Number.isFinite(amount) || amount <= 0) {
     return NextResponse.json({ error: "سعر الباقة غير مضبوط في إعدادات الخادم." }, { status: 503 });
