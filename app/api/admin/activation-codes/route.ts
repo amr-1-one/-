@@ -79,7 +79,7 @@ export async function PATCH(request: Request) {
   }
   if (body?.action === "cancel-plan" && typeof body.store_id === "string") {
     const { data, error } = await access.admin.from("stores").update({ is_paid: false, plan: "free", max_products: 7, paid_at: null, payment_ref: null }).eq("id", body.store_id).eq("is_paid", true).select("id").maybeSingle();
-    if (error) return fail("تعذر إلغاء الباقة.", 500);
+    if (error) return fail(`تعذر إلغاء الباقة: ${error.message}`, 500);
     if (!data) return fail("المتجر غير موجود أو باقته ملغاة بالفعل.", 404);
     return NextResponse.json({ success: true });
   }
