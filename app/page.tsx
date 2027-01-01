@@ -14,7 +14,7 @@ export default function Home() {
     </header>
     <section className="container grid items-center gap-12 pb-20 pt-12 md:grid-cols-[1.05fr_.95fr] md:pb-28 md:pt-20">
       <div><div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#dce7d6] bg-white px-4 py-2 text-xs font-bold text-[#55714b]"><Store size={14}/> مساحة بسيطة لإدارة تجارتك</div>
-        <h1 className="max-w-2xl text-4xl font-black leading-[1.35] tracking-tight md:text-6xl">متجر إلكتروني جاهز باسم محلك… <span className="text-[#6d9b52]">ادفع مرة واحدة فقط.</span></h1>
+        <h1 className="max-w-2xl text-4xl font-black leading-[1.5] tracking-tight md:text-6xl">متجر إلكتروني جاهز باسم محلك… <span className="mt-3 block text-[#6d9b52]">ادفع مرة واحدة فقط.</span></h1>
         <p className="mt-6 max-w-xl text-lg leading-9 text-[#68776e]">وانسَ الاشتراكات الشهرية. أضف منتجاتك بنفسك وانشر رابطك في ثوانٍ، واستقبل الطلبات مباشرة على واتساب بدون عمولة على المبيعات.</p>
         <div className="mt-8 flex flex-wrap gap-3"><Link href="/dashboard" className="btn btn-primary">أنشئ متجرك الآن <ChevronLeft size={17}/></Link><a href="#pricing" className="btn btn-light">شاهد الباقات</a></div>
         <div className="mt-8 flex flex-wrap gap-5 text-sm text-[#64736a]"><span className="flex items-center gap-2"><Check size={16} className="text-[#65994a}"/> لا تجديد تلقائي</span><span className="flex items-center gap-2"><Check size={16} className="text-[#65994a}"/> لا عمولة مبيعات</span><span className="flex items-center gap-2"><Check size={16} className="text-[#65994a}"/> تحكم كامل</span></div>
