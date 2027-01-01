@@ -92,29 +92,43 @@ export async function POST(request: Request) {
 مهم: لا تدّعِ أنك غيّرت أي شيء؛ أنت تجهز مسودة فقط وسيؤكد المالك تطبيقها. إذا طلب المستخدم تغيير حجم/عرض شبكة المنتجات أو تصميمًا لا تتحكم فيه الحقول المتاحة، وضح ذلك في reply واقترح بدائل واقعية في alternatives بدل اختراع إعداد غير مدعوم. لا تحذف أو تعدل منتجات إلا إذا كان الطلب واضحًا.`;
 
   const prompt = `بيانات المتجر الحالية:\n${JSON.stringify(store)}\nالمنتجات الحالية:\n${JSON.stringify(products ?? [])}\nطلب المالك:\n${input.message}\nجهز خطة تغييرات آمنة. الحد الأقصى للمنتجات ${limit}.`;
-  let response: Response;
-  try {
-    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } }
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(25000)
-    });
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    console.error("[store-assistant] Gemini network/timeout error", detail);
-    return fail("فشل الاتصال بـ Gemini: " + detail.slice(0, 180), 502);
+  const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  let response: Response | null = null;
+  let lastError = "";
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } }
+          }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(25000)
+        });
+        if (response.ok) break;
+        const err = await response.json().catch(() => ({}));
+        lastError = typeof err?.error?.message === "string" ? err.error.message : `HTTP ${response.status}`;
+        console.error("[store-assistant] Gemini model attempt failed", { model, status: response.status, message: lastError });
+        if (response.status !== 503 && response.status !== 502 && response.status !== 500) break;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error);
+        console.error("[store-assistant] Gemini network/timeout error", { model, attempt, message: lastError });
+      }
+      response = null;
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 900));
+    }
+    if (response?.ok) break;
+    response = null;
+  }
+  if (!response) {
+    return fail("تعذر الحصول على رد من Gemini بعد تجربة الموديل الأساسي والاحتياطي. السبب الأخير: " + lastError.slice(0, 180), 502);
   }
   if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    const detail = typeof err?.error?.message === "string" ? err.error.message : "Unknown Gemini API error";
-    console.error("[store-assistant] Gemini request failed", { status: response.status, message: detail });
-    return fail("Gemini API (" + response.status + "): " + detail.slice(0, 220), 502);
+    return fail("تعذر الحصول على رد من Gemini. السبب: " + lastError.slice(0, 180), 502);
   }
   const result = await response.json();
   const raw = result?.candidates?.[0]?.content?.parts?.map((p: {text?:string}) => p.text ?? "").join("") ?? "";
