@@ -36,9 +36,11 @@ export default function StoreAssistant({ store, products, onApplied }: { store: 
     try {
       for(const change of changes) {
         if(change.type==="store_update") {
+          if (!change.values) throw new Error("بيانات تعديل المتجر غير مكتملة.");
           const {error}=await supabase.from("stores").update(change.values).eq("id",store.id);
           if(error) throw error;
         } else if(change.type==="product_update" && change.id) {
+          if (!change.values) throw new Error("بيانات تعديل المنتج غير مكتملة.");
           const {error}=await supabase.from("products").update(change.values).eq("id",change.id).eq("store_id",store.id);
           if(error) throw error;
         } else if(change.type==="product_create") {
