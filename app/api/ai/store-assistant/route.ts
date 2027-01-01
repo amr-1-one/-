@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const allowedStoreFields = ["name", "description", "primary_color", "whatsapp", "opening_hours", "delivery_areas"] as const;
+const allowedStoreFields = ["name", "description", "primary_color", "design_settings", "whatsapp", "opening_hours", "delivery_areas"] as const;
 const allowedProductFields = ["name", "description", "price", "category", "is_available"] as const;
 
 function fail(message: string, status: number) {
@@ -25,6 +25,15 @@ function cleanChanges(raw: unknown, products: Array<{id:string}>, productLimit: 
       for (const key of allowedStoreFields) {
         const v = source[key];
         if (key === "primary_color" && typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) values[key] = v;
+        else if (key === "design_settings" && v && typeof v === "object" && !Array.isArray(v)) {
+          const design = v as Record<string, unknown>;
+          const clean: Record<string, string> = {};
+          for (const part of ["background","header","card","text","button","button_text","footer"]) {
+            const color = design[part];
+            if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) clean[part] = color;
+          }
+          if (Object.keys(clean).length) values[key] = clean;
+        }
         else if (key === "delivery_areas" && Array.isArray(v) && v.length <= 30 && v.every(x => typeof x === "string" && x.length <= 80)) values[key] = v;
         else if (["name","description","whatsapp","opening_hours"].includes(key) && typeof v === "string" && v.length <= (key === "description" ? 1200 : 160)) values[key] = v;
       }
@@ -83,13 +92,13 @@ export async function POST(request: Request) {
   const system = `أنت مساعد إدارة وتصميم لمتجر عربي داخل منصة مَتجري. اقترح تغييرات عملية فقط بناءً على طلب المالك وبيانات متجره.
 أعد JSON فقط بهذا الشكل: {"reply":"رد عربي قصير","changes":[...],"alternatives":["..."]}.
 أنواع التغييرات المسموحة:
-1) {"type":"store_update","values":{"name":"...","description":"...","primary_color":"#RRGGBB","whatsapp":"...","opening_hours":"...","delivery_areas":["..."]}}. ضع فقط الحقول التي يريد المستخدم تغييرها. لا تخترع بيانات اتصال أو مواعيد أو مناطق.
+1) {"type":"store_update","values":{"name":"...","description":"...","primary_color":"#RRGGBB","design_settings":{"background":"#RRGGBB","header":"#RRGGBB","card":"#RRGGBB","text":"#RRGGBB","button":"#RRGGBB","button_text":"#RRGGBB","footer":"#RRGGBB"},"whatsapp":"...","opening_hours":"...","delivery_areas":["..."]}}. ضع فقط الحقول التي يريد المستخدم تغييرها. لا تخترع بيانات اتصال أو مواعيد أو مناطق.
 2) {"type":"product_update","id":"معرّف موجود من قائمة المنتجات","values":{"name":"...","description":"...","price":12.5,"category":"...","is_available":true}}.
 3) {"type":"product_create","values":{"name":"...","description":"...","price":12.5,"category":"...","is_available":true}} فقط إذا قدم المستخدم تفاصيل منتج كافية. لا تخترع سعرًا.
 4) {"type":"product_delete","id":"معرّف موجود"} فقط بطلب حذف صريح.
 5) {"type":"product_reorder","ids":["كل معرّفات المنتجات الحالية مرة واحدة وبالترتيب الجديد"]} فقط إذا طلب ترتيب المنتجات.
 لا تنشئ أي نوع آخر. لا تحاول تعديل الباقات أو الدفع أو المالك أو صلاحيات الحساب أو الطلبات أو سجلات العملاء. لا تضع معرفات غير موجودة.
-مهم: لا تدّعِ أنك غيّرت أي شيء؛ أنت تجهز مسودة فقط وسيؤكد المالك تطبيقها. إذا طلب المستخدم تغيير حجم/عرض شبكة المنتجات أو تصميمًا لا تتحكم فيه الحقول المتاحة، وضح ذلك في reply واقترح بدائل واقعية في alternatives بدل اختراع إعداد غير مدعوم. لا تحذف أو تعدل منتجات إلا إذا كان الطلب واضحًا.`;
+مهم: لا تدّعِ أنك غيّرت أي شيء؛ أنت تجهز مسودة فقط وسيؤكد المالك تطبيقها. يمكنك التحكم في الخلفية العامة والهيدر وبطاقات المنتجات والنصوص والأزرار والفوتر عبر design_settings. عند طلب تعديل جزء واحد فقط أرسل ذلك المفتاح وحده ولا تغير بقية الألوان. إذا طلب المستخدم تغيير حجم/عرض شبكة المنتجات أو تصميمًا لا تتحكم فيه الحقول المتاحة، وضح ذلك في reply واقترح بدائل واقعية في alternatives بدل اختراع إعداد غير مدعوم. لا تحذف أو تعدل منتجات إلا إذا كان الطلب واضحًا.`;
 
   const prompt = `بيانات المتجر الحالية:\n${JSON.stringify(store)}\nالمنتجات الحالية:\n${JSON.stringify(products ?? [])}\nطلب المالك:\n${input.message}\nجهز خطة تغييرات آمنة. الحد الأقصى للمنتجات ${limit}.`;
   const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
