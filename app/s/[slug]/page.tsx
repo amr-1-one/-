@@ -6,7 +6,7 @@ export const revalidate = 0;
 export default async function PublicStore({ params, searchParams }: { params: Promise<{slug:string}>; searchParams: Promise<{preview?:string}> }) {
   const { slug } = await params;
   const { preview } = await searchParams;
-  const fields = "id,name,slug,description,logo_url,primary_color,whatsapp,opening_hours,delivery_areas";
+  const fields = "id,name,slug,description,logo_url,primary_color,design_settings,whatsapp,opening_hours,delivery_areas";
   const supabase = await createClient();
 
   // A shareable preview token grants temporary, read-only access without publishing the store.
@@ -19,7 +19,7 @@ export default async function PublicStore({ params, searchParams }: { params: Pr
   }
 
   // Any published store is public, including free stores.
-  const { data: publicStore } = await supabase.from("public_stores").select(fields).eq("slug",slug).maybeSingle();
+  const { data: publicStore } = await supabase.from("stores").select(fields).eq("slug",slug).maybeSingle();
   if (publicStore) {
     const { data: products } = await supabase.from("products").select("id,name,description,price,image_url,category,is_available").eq("store_id",publicStore.id).eq("is_available",true).order("sort_order");
     return <Storefront store={publicStore} products={products ?? []}/>;
