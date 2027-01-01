@@ -9,6 +9,7 @@ create table if not exists public.stores (
   description text not null default '',
   logo_url text,
   primary_color text not null default '#14231f',
+  design_settings jsonb not null default '{"background":"#f6f7f3","header":"#ffffff","card":"#ffffff","text":"#202820","button":"#14231f","button_text":"#ffffff","footer":"#f6f7f3"}'::jsonb,
   whatsapp text not null default '',
   opening_hours text not null default '',
   delivery_areas text[] not null default '{}',
@@ -76,7 +77,7 @@ with check ((select auth.uid()) = owner_id);
 revoke all on public.stores from anon,authenticated;
 grant select on public.stores to anon,authenticated;
 grant insert (owner_id,name,slug,description,logo_url,primary_color,whatsapp,opening_hours,delivery_areas) on public.stores to authenticated;
-grant update (name,slug,description,logo_url,primary_color,whatsapp,opening_hours,delivery_areas,is_published) on public.stores to authenticated;
+grant update (name,slug,description,logo_url,primary_color,design_settings,whatsapp,opening_hours,delivery_areas,is_published) on public.stores to authenticated;
 
 create policy "owners manage their products" on public.products for all to authenticated
 using (exists(select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid())))
