@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const admin = createSupabaseClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const codeHash = createHash("sha256").update(body.code.trim().toUpperCase()).digest("hex");
   const { data, error } = await admin.rpc("redeem_store_activation_code", { p_owner_id: user.id, p_code_hash: codeHash });
-  if (error) return NextResponse.json({ error: error.message?.includes("كود التفعيل") || error.message?.includes("متجرك") ? error.message : "تعذر تفعيل الكود. حاول مرة أخرى." }, { status: 400 });
+  if (error) return NextResponse.json({ error: error.message || "تعذر تفعيل الكود." }, { status: 400 });
   const activated = Array.isArray(data) ? data[0] : data;
   return NextResponse.json({ success: true, plan: activated?.plan, max_products: activated?.max_products }, { headers: { "Cache-Control": "no-store" } });
 }
