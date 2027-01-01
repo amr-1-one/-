@@ -94,13 +94,13 @@ export async function POST(request: Request) {
   const prompt = `بيانات المتجر الحالية:\n${JSON.stringify(store)}\nالمنتجات الحالية:\n${JSON.stringify(products ?? [])}\nطلب المالك:\n${input.message}\nجهز خطة تغييرات آمنة. الحد الأقصى للمنتجات ${limit}.`;
   let response: Response;
   try {
-    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } }
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(25000)
