@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   const input = body as { store_id?: unknown; message?: unknown };
   if (typeof input.store_id !== "string" || typeof input.message !== "string" || input.message.trim().length < 2 || input.message.length > 2000) return fail("اكتب طلبًا واضحًا لا يتجاوز 2000 حرف.", 400);
 
-  const { data: store, error: storeError } = await supabase.from("stores").select("id,name,description,primary_color,whatsapp,opening_hours,delivery_areas,is_paid,max_products").eq("id", input.store_id).eq("owner_id", user.id).maybeSingle();
+  const { data: store, error: storeError } = await supabase.from("stores").select("id,name,description,primary_color,design_settings,whatsapp,opening_hours,delivery_areas,is_paid,max_products").eq("id", input.store_id).eq("owner_id", user.id).maybeSingle();
   if (storeError || !store) return fail("المتجر غير موجود أو ليس لديك صلاحية عليه.", 404);
   const { data: products, error: productsError } = await supabase.from("products").select("id,name,description,price,category,is_available,sort_order").eq("store_id", store.id).order("sort_order");
   if (productsError) return fail("تعذر قراءة منتجات المتجر.", 500);
