@@ -105,13 +105,16 @@ export async function POST(request: Request) {
       cache: "no-store",
       signal: AbortSignal.timeout(25000)
     });
-  } catch {
-    return fail("تعذر الاتصال بمساعد Gemini حاليًا. حاول مرة أخرى بعد قليل.", 502);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("[store-assistant] Gemini network/timeout error", detail);
+    return fail("فشل الاتصال بـ Gemini: " + detail.slice(0, 180), 502);
   }
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
-    console.error("[store-assistant] Gemini request failed", { status: response.status, message: err?.error?.message });
-    return fail("تعذر الحصول على اقتراح من Gemini. تحقق من المفتاح وحدود الاستخدام في Google AI Studio.", 502);
+    const detail = typeof err?.error?.message === "string" ? err.error.message : "Unknown Gemini API error";
+    console.error("[store-assistant] Gemini request failed", { status: response.status, message: detail });
+    return fail("Gemini API (" + response.status + "): " + detail.slice(0, 220), 502);
   }
   const result = await response.json();
   const raw = result?.candidates?.[0]?.content?.parts?.map((p: {text?:string}) => p.text ?? "").join("") ?? "";
