@@ -52,6 +52,7 @@ begin
       'description', v_store.description,
       'logo_url', v_store.logo_url,
       'primary_color', v_store.primary_color,
+      'design_settings', v_store.design_settings,
       'whatsapp', v_store.whatsapp,
       'opening_hours', v_store.opening_hours,
       'delivery_areas', v_store.delivery_areas
