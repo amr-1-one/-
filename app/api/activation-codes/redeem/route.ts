@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   if (typeof body?.code !== "string" || !/^MAT-[A-F0-9]{18}$/i.test(body.code.trim())) return NextResponse.json({ error: "صيغة كود التفعيل غير صحيحة." }, { status: 400 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return NextResponse.json({ error: "إعدادات التفعيل غير مكتملة على الخادم.", status: 503 });
+  if (!url || !key) return NextResponse.json({ error: "إعدادات التفعيل غير مكتملة على الخادم." }, { status: 503 });
   const admin = createSupabaseClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const codeHash = createHash("sha256").update(body.code.trim().toUpperCase()).digest("hex");
   const { data, error } = await admin.rpc("redeem_store_activation_code", { p_owner_id: user.id, p_code_hash: codeHash });
